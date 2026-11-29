@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>연말 시상식 결과</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📋</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    #app { max-width: 760px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tabs button.on { background: var(--gold); color: #231a08; font-weight: 700; border-color: transparent; }
+    .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; animation: p 1.4s infinite; }
+    @keyframes p { 50% { opacity: .25; } }
+    .pill { display: inline-block; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); margin: 3px 4px 3px 0; font-size: .9rem; }
+    .pill.done { border-color: var(--gold-d); color: var(--gold); }
+    .row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+    .bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--gold-d), var(--gold)); margin-top: 4px; }
+    .who { color: var(--muted); font-size: .85rem; }
+    .cert { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <div id="app"><p class="loading">불러오는 중…</p></div>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
+  <script src="js/sparkle.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/results.js"></script>
+</body>
+</html>

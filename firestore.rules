@@ -1,0 +1,11 @@
+// ⚠️ 운동회 앱(TrackAndField/firestore.rules)과 같은 프로젝트를 쓰므로,
+// 기존 규칙을 지우지 말고 아래 블록을 "match /databases/{database}/documents { ... }" 안에 "추가"하세요.
+
+    // ---- 연말 설문 응답 : 문서 ID = 이름. 읽기/쓰기는 익명 로그인한 사람, 삭제는 불가 ----
+    match /yearEndSurvey/{name} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.name == name
+        && request.resource.data.keys().hasOnly(["name", "shares", "award", "top", "updatedAt"]);
+      allow delete: if false;
+    }
