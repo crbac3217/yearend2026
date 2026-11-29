@@ -201,7 +201,7 @@ async function renderForm(me) {
     <p class="sub">답변은 언제든 다시 들어와서 수정할 수 있어요.</p></div>
 
     <div class="card" id="q1">
-      <h2>Q1. 올해 있었던 일들 중 가장 나누고 싶은 일은?</h2>
+      <h2>Q1. 올해 개인적으로 축하받아 마땅한 일은?</h2>
       <p class="sub">짧게 적고 날짜를 골라주세요. 여러 개 추가할 수 있어요.</p>
       <div id="shares"></div>
       <button class="small" id="addShare">＋ 추가</button>
@@ -254,7 +254,7 @@ async function renderForm(me) {
   const renderShares = () => {
     $shares.innerHTML = state.shares.map((s, i) => `
       <div class="share">
-        <input type="text" data-i="${i}" data-k="text" maxlength="100" placeholder="나누고 싶은 일" value="${esc(s.text)}" />
+        <input type="text" data-i="${i}" data-k="text" maxlength="100" placeholder="축하받고 싶은 일" value="${esc(s.text)}" />
         <div class="row">
           <input type="date" data-i="${i}" data-k="date" value="${esc(s.date)}" />
           ${state.shares.length > 1 ? `<button class="small ghost" data-del="${i}">삭제</button>` : ""}

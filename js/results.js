@@ -19,7 +19,7 @@ if (localStorage.getItem("yearend_user") !== RESULTS_ADMIN) {
   function render() {
     const names = people.map((p) => p.name).sort((a, b) => a.localeCompare(b, "ko"));
     const done = new Set(responses.map((r) => r.name));
-    const tabs = [["status", "현황"], ["q1", "Q1 이야기"], ["q2", "Q2 상장"], ["q3", "Q3 대상"]];
+    const tabs = [["status", "현황"], ["q1", "Q1 축하"], ["q2", "Q2 상장"], ["q3", "Q3 대상"]];
     let body = "";
 
     if (tab === "status") {
