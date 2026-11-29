@@ -362,7 +362,7 @@ async function renderForm(me) {
       console.error(e);
       $saved.textContent = "";
       $err.textContent = kept.some((x) => x.file)
-        ? "사진/영상 업로드에 실패했어요. 파일을 줄이거나 잠시 후 다시 시도해주세요."
+        ? `사진/영상 업로드에 실패했어요: ${(e && e.message) || e}`
         : "제출에 실패했어요. 잠시 후 다시 시도해주세요.";
     }
     btn.disabled = false;
