@@ -1,11 +1,42 @@
 // ⚠️ 운동회 앱(TrackAndField/firestore.rules)과 같은 프로젝트를 쓰므로,
-// 기존 규칙을 지우지 말고 아래 블록을 "match /databases/{database}/documents { ... }" 안에 "추가"하세요.
+// 기존 규칙 전체를 지우지 마세요. 아래 (A)(B)는 "추가", (C)는 기존 logins 블록을 "교체"합니다.
+// 모두 "match /databases/{database}/documents { ... }" 안에서, 기존 signedIn()/isAdmin() 함수를 그대로 씁니다.
 
-    // ---- 연말 설문 응답 : 문서 ID = 이름. 읽기/쓰기는 익명 로그인한 사람, 삭제는 불가 ----
+    // (A) 연말 설문 응답 : 문서 ID = 이름. 읽기/쓰기는 익명 로그인한 사람, 삭제는 불가
     match /yearEndSurvey/{name} {
       allow read: if signedIn();
       allow create, update: if signedIn()
         && request.resource.data.name == name
         && request.resource.data.keys().hasOnly(["name", "shares", "award", "top", "updatedAt"]);
+      allow delete: if false;
+    }
+
+    // (B) 설문 관리자(PIN 초기화 권한) : 비어있을 때 results.html을 연 관리자 기기가 1회 등록
+    match /config/surveyAdmin {
+      allow read: if signedIn();
+      allow create: if signedIn();
+      allow update: if signedIn()
+        && (resource.data.uid == "" || resource.data.uid == request.auth.uid);
+      allow delete: if false;
+    }
+
+    function isSurveyAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/config/surveyAdmin)
+        && get(/databases/$(database)/documents/config/surveyAdmin).data.uid == request.auth.uid;
+    }
+
+    // (C) 기존 "match /logins/{name}" 블록을 아래로 교체 (update 조건에 isSurveyAdmin() 한 줄만 추가됨)
+    match /logins/{name} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(["name", "pinHash", "salt"]);
+      allow update: if isAdmin()
+        || isSurveyAdmin()
+        || (
+          signedIn()
+          && !("pinHash" in resource.data)
+          && changedKeys().hasOnly(["name", "pinHash", "salt"])
+        );
       allow delete: if false;
     }

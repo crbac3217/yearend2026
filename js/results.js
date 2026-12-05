@@ -12,6 +12,35 @@ if (localStorage.getItem("yearend_user") !== RESULTS_ADMIN) {
   let people = [];
   let responses = [];
   let tab = "status";
+  let logins = {};       // 이름 → PIN 설정 여부
+  let isAdmin = false;   // 이 기기가 PIN 초기화 권한(config/surveyAdmin)을 가졌는지
+  let pinMsg = "";
+
+  // 이 기기의 익명 UID를 설문 관리자로 등록(비어있을 때 1회). 이후 PIN 초기화는 이 UID만 가능.
+  async function claimAdmin() {
+    const uid = firebase.auth().currentUser.uid;
+    const ref = db.doc("config/surveyAdmin");
+    try {
+      const s = await ref.get();
+      if (!s.exists) await ref.set({ uid });
+      else if (!s.data().uid) await ref.update({ uid });
+      isAdmin = (await ref.get()).data().uid === uid;
+    } catch (e) { console.warn("관리자 등록 실패", e); isAdmin = false; }
+  }
+
+  async function resetPin(name) {
+    if (!confirm(`${name} 님의 PIN을 초기화할까요?\n다음 로그인 때 새 PIN을 정하게 돼요.`)) return;
+    try {
+      const D = firebase.firestore.FieldValue.delete();
+      await db.doc(`logins/${name}`).update({ pinHash: D, salt: D });
+      logins[name] = false;
+      pinMsg = `✅ ${name} 님 PIN을 초기화했어요.`;
+    } catch (e) {
+      console.error(e);
+      pinMsg = "❌ 초기화 실패: 이 기기에 관리자 권한이 없거나 Firestore 규칙이 아직 적용되지 않았어요.";
+    }
+    render();
+  }
 
   const fmtDate = (d) => (d || "").replaceAll("-", ".");
   const tsOf = (r) => (r.updatedAt && r.updatedAt.toMillis ? r.updatedAt.toMillis() : 0);
@@ -19,7 +48,7 @@ if (localStorage.getItem("yearend_user") !== RESULTS_ADMIN) {
   function render() {
     const names = people.map((p) => p.name).sort((a, b) => a.localeCompare(b, "ko"));
     const done = new Set(responses.map((r) => r.name));
-    const tabs = [["status", "현황"], ["q1", "Q1 축하"], ["q2", "Q2 상장"], ["q3", "Q3 대상"]];
+    const tabs = [["status", "현황"], ["q1", "Q1 축하"], ["q2", "Q2 상장"], ["q3", "Q3 대상"], ["pin", "PIN 관리"]];
     let body = "";
 
     if (tab === "status") {
@@ -39,6 +68,13 @@ if (localStorage.getItem("yearend_user") !== RESULTS_ADMIN) {
         <div class="to">이 상을 수여합니다.</div>
         <div class="date">${esc(r.award.date || CEREMONY_DATE)}</div><div class="from">${esc(r.award.from || r.name)}</div>
       </div></div>`).join("") || `<div class="card"><p class="sub">아직 없어요</p></div>`;
+    } else if (tab === "pin") {
+      body = `<div class="card"><h2>PIN 관리</h2>
+        <p class="sub">PIN을 잊어버린 사람의 PIN을 초기화해요. 초기화하면 다음 로그인 때 새로 정하게 돼요.</p>
+        ${isAdmin ? "" : `<p class="err">이 기기는 초기화 권한이 없어요. (규칙 적용 전이거나, 다른 기기가 관리자로 등록됨)</p>`}
+        ${pinMsg ? `<p class="${pinMsg.startsWith("✅") ? "ok" : "err"}">${esc(pinMsg)}</p>` : ""}
+        ${names.map((n) => `<div class="row"><span>${esc(n)} <span class="who">${logins[n] ? "PIN 설정됨" : "PIN 없음"}</span></span>
+          ${logins[n] ? `<button class="small" data-reset="${esc(n)}" ${isAdmin ? "" : "disabled"}>🔑 초기화</button>` : ""}</div>`).join("")}</div>`;
     } else {
       const tally = {};
       for (const r of responses) (r.top || []).forEach((n, i) => { (tally[n] ||= { n, c: 0, by: [] }).c++; tally[n].by.push(r.name); });
@@ -52,10 +88,13 @@ if (localStorage.getItem("yearend_user") !== RESULTS_ADMIN) {
     $app.innerHTML = `<div class="topbar"><span><span class="live"></span>실시간</span><a href="index.html" style="color:var(--muted)">설문으로</a></div>
       <h1>연말 시상식 결과</h1>
       <div class="tabs" style="margin-top:10px">${tabs.map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-t="${k}">${l}</button>`).join("")}</div>${body}`;
-    $app.querySelector(".tabs").onclick = (e) => { if (e.target.dataset.t) { tab = e.target.dataset.t; render(); } };
+    $app.querySelector(".tabs").onclick = (e) => { if (e.target.dataset.t) { tab = e.target.dataset.t; pinMsg = ""; render(); } };
+    $app.querySelectorAll("[data-reset]").forEach((b) => { b.onclick = () => resetPin(b.dataset.reset); });
   }
 
-  firebase.auth().signInAnonymously().then(() => {
+  firebase.auth().signInAnonymously().then(async () => {
+    await claimAdmin();
+    db.collection("logins").get().then((s) => { s.docs.forEach((d) => { logins[d.id] = !!d.data().pinHash; }); render(); });
     db.collection("participants").get().then((s) => { people = s.docs.map((d) => ({ name: d.id })); render(); });
     db.collection(RESPONSES_COLLECTION).onSnapshot((snap) => {
       responses = snap.docs.map((d) => d.data()).sort((a, b) => tsOf(b) - tsOf(a));
